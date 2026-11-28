@@ -31,7 +31,7 @@ try {
         Expand-Archive -LiteralPath $archive -DestinationPath $downloadRoot
         $sourceRoot = Join-Path $downloadRoot 'claude-orchestra-main'
     }
-    foreach ($required in @('skills/orchestra/SKILL.md', 'skills/orchestra/computer-use.md', 'skills/orchestra/scripts/codex-run.ps1', 'docs/AGENTS-snippet.md')) {
+    foreach ($required in @('skills/orchestra/SKILL.md', 'skills/orchestra/computer-use.md', 'skills/orchestra/scripts/codex-run.ps1', 'skills/orchestra/scripts/agy-run.ps1', 'docs/AGENTS-snippet.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot $required))) { throw "Package file missing: $required" }
     }
     $claudeRoot = Join-Path $env:USERPROFILE '.claude'
@@ -40,7 +40,7 @@ try {
     $destination = Join-Path $skillsRoot 'orchestra'
     Backup-Skill $destination
     [void][IO.Directory]::CreateDirectory((Join-Path $destination 'scripts'))
-    foreach ($relative in @('SKILL.md', 'computer-use.md', 'scripts/codex-run.ps1')) {
+    foreach ($relative in @('SKILL.md', 'computer-use.md', 'scripts/codex-run.ps1', 'scripts/agy-run.ps1')) {
         Copy-Item -LiteralPath (Join-Path $sourceRoot "skills/orchestra/$relative") -Destination (Join-Path $destination $relative)
     }
     Write-Output "Installed: $destination"
@@ -96,6 +96,16 @@ try {
         Show-Prerequisite "$name (for npm Codex installation and browser tools)" ([bool](Get-Command $name -ErrorAction SilentlyContinue)) 'winget install OpenJS.NodeJS.LTS; reopen PowerShell'
     }
     Write-Output 'Computer use also needs the native node_repl/Sky service configured; see skills/orchestra/computer-use.md.'
+    # The Antigravity CLI is optional; it is only needed for the Gemini 4 Neon worker (agy-run.ps1).
+    # The check only looks for the binary and never runs it.
+    $agyPath = ''
+    $agyCommand = Get-Command agy -ErrorAction SilentlyContinue
+    if ($agyCommand) { $agyPath = $agyCommand.Source }
+    elseif ($env:LOCALAPPDATA) {
+        $wingetAgy = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\agy.exe'
+        if ([IO.File]::Exists($wingetAgy)) { $agyPath = $wingetAgy }
+    }
+    Show-Prerequisite 'Antigravity CLI agy (optional, for the Gemini 4 Neon worker)' ([bool]$agyPath) 'winget install Google.AntigravityCLI; then run agy once and sign in' $agyPath
 } finally {
     if ($downloadRoot -and (Test-Path -LiteralPath $downloadRoot)) {
         $resolved = [IO.Path]::GetFullPath($downloadRoot)

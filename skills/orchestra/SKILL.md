@@ -5,7 +5,7 @@ description: Orchestrator mode. Claude (Opus) decides, reviews, and does small w
 
 # Orchestra (slim)
 
-Two budgets are scarce: the Claude plan and the ChatGPT plan. Wall-clock time matters as much as either. The design is one background Codex run per large task, no workflow files, and Opus as the only reviewer.
+The scarce budgets are the Claude plan, the ChatGPT plan, and (when neon is used) the user's Google Antigravity quota. Wall-clock time matters as much as any of them. The design is one background worker run (Codex or Antigravity) per large task, no workflow files, and Opus as the only reviewer.
 
 ## 0. Activation is explicit
 Run this skill only when the user asked for it in this chat. A `.orchestra/` folder or a memory note is state, not a request. Once invoked, it stays on for the chat. Settle the project folder before any work.
@@ -15,29 +15,31 @@ Run this skill only when the user asked for it in this chat. A `.orchestra/` fol
 |---|---|
 | Opus (this chat) | Decides, writes prompts, reviews, commits, and does small work inline. |
 | `gpt-6.1-sol` (Codex run) | Large, bounded, specifiable work with a checkable result. All computer use. Worker only, never a reviewer. |
+| Gemini 4 Neon (Antigravity, `agy-run`) | Second worker of sol's class. Use when sol holds a writer slot, the ChatGPT budget is low, or sol failed twice. Worker only: no review, computer use, or frontend. Neon only: always `gemini-4-neon-<effort>`, never another model. |
 | Sonnet 5.5 (native subagent: Agent tool, model `sonnet`, background) | Frontend, visual polish, UI copy, and "find where X is" searches. Returns a short summary. |
 | `gpt-6-astra`, Fable 5.1 | Only when Opus names a concrete blocker it cannot resolve. Never daily work, never routine review, never automatic. Astra: a Codex run with `-Model gpt-6-astra -Effort high`. Fable: Agent tool, model `fable`. Ask astra first; use Fable to check astra or when astra fails. |
 
 ## 2. Inline or delegate
 - **Opus does it** when it knows where the change goes and it fits in about 10 tool calls (roughly 3 files or 100 changed lines), when the prompt would be longer than the diff, or when it is a fix for a defect Opus just found.
-- **sol** for work that would take Opus more than about 15 tool calls: multi-file features, tests, ports, mechanical refactors, long build and debug loops, bulk processing, anything on the desktop.
+- **sol** for work that would take Opus more than about 15 tool calls: multi-file features, tests, ports, mechanical refactors, long build and debug loops, bulk processing, anything on the desktop. **neon** likewise, except the desktop.
 - **Sonnet** for anything the user will look at.
 - Never delegate work that has no acceptance command and no visual evidence to check.
 - A delegation costs at least 3 Opus calls, a full Codex run, and 8 to 11 minutes. Small jobs are faster and cheaper inline.
 
 ## 3. Dispatch
-Runner: `~/.claude/skills/orchestra/scripts/codex-run.ps1` (Windows PowerShell 5.1).
+Runners (Windows PowerShell 5.1): `~/.claude/skills/orchestra/scripts/codex-run.ps1` for sol, `agy-run.ps1` beside it for neon.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\orchestra\scripts\codex-run.ps1" -Project <dir> -PromptFile <file> [-Effort medium|high] [-TimeoutMin <n>] [-Resume <thread id>] [-ComputerUse] [-Model <slug>]
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\orchestra\scripts\agy-run.ps1" -Project <dir> -PromptFile <file> [-Effort low|medium|high|xhigh] [-TimeoutMin <n>] [-Resume <conversation id>]
 ```
 
-- Always start it with `run_in_background: true`. Never poll, sleep, or tail logs; the completion notification is the signal.
-- Write the prompt to a scratch file (not into the project) and pass `-PromptFile`. Short prompts can use `-Prompt`.
-- Default effort is `medium`. Use `high` for real logic. There is no timeout by default; runs go until the worker finishes. Pass `-TimeoutMin <n>` only when you want a hard deadline.
-- Output is at most 15 lines: `[codex-run] <id> <done|failed|timeout> thread=<id> <s>s in=<k>k cached=<pct>% out=<k>k`, then the worker's final message.
-- While sol runs, keep working: do the next inline item in other files, or dispatch a second sol run on a disjoint set of files. Two writers at most, never on the same files.
-- The runner forces the standard service tier, caps tool output, and adds the shell and git rules. Do not repeat those in the prompt.
+- Always start either runner with `run_in_background: true`. Never poll, sleep, or tail logs; the completion notification is the signal.
+- Write the prompt to a scratch file (not into the project) and pass `-PromptFile`. Short prompts can use `-Prompt`. Both runners take the same prompt template.
+- Default effort is `medium`. Use `high` for real logic. There is no timeout by default for either runner; runs go until the worker finishes. Pass `-TimeoutMin <n>` only when you want a hard deadline.
+- Output is at most 15 lines: `[codex-run] <id> <done|failed|timeout> thread=<id> <s>s in=<k>k cached=<pct>% out=<k>k` (agy-run: `[agy-run] ... conv=<conversation id> ...`), then the worker's final message.
+- While a worker runs, keep working: do the next inline item in other files, or dispatch a second run on a disjoint set of files. Two writers at most, counting sol and neon runs together, never on the same files.
+- codex-run forces the standard service tier and caps tool output; both runners add the shell, output, git, and attribution rules. Do not repeat those in the prompt.
 
 **Prompt template (200 to 400 words):**
 ```
@@ -57,8 +59,8 @@ Point at exact files. Workers that must explore read whole files, and file reads
 
 ## 5. When the result is wrong
 - If Opus can point at the defect, Opus fixes it inline (1 to 3 calls). Do not send a fix round for that.
-- Resume the thread (`-Resume <thread id>`) only when the fix is itself a big job, and at most once.
-- A second failed attempt comes back to Opus: rescope it, do it, or escalate per section 1.
+- Resume the run (`-Resume <thread id>` for sol, `-Resume <conversation id>` for neon) only when the fix is itself a big job, and at most once.
+- A second failed attempt comes back to Opus: rescope it, do it, give neon one try (section 1), or escalate per section 1.
 - Findings beyond the acceptance criteria go to a backlog line in the handoff note, not another round.
 
 ## 6. Computer use
@@ -74,8 +76,8 @@ Point at exact files. Workers that must explore read whole files, and file reads
 
 ## 8. Chat hygiene and handoff
 - One orchestrator chat per deliverable. At about 200k tokens of context, write `.orchestra/handoff.md` and tell the user to continue in a new chat.
-- `handoff.md` is at most 40 lines: goal and readiness checklist, what is done, what is running (run ids and thread ids), decisions made, next action, backlog. It is the only project file this skill writes.
-- "takeover": read `.orchestra/handoff.md` (or, in an older project, `.orchestra/progress.md` once) and the newest `.orchestra/runs/*.json`, then continue.
+- `handoff.md` is at most 40 lines: goal and readiness checklist, what is done, what is running (run ids and thread or conversation ids), decisions made, next action, backlog. It is the only project file this skill writes.
+- "takeover": read `.orchestra/handoff.md` (or, in an older project, `.orchestra/progress.md` once) and the newest `.orchestra/runs/*.json` by modification time (not by name: `agy-` ids sort after codex ids), then continue.
 - "handover": write `handoff.md`, save durable user preferences to memory, and give the user the one line to start the next chat.
 
 ## 9. Git

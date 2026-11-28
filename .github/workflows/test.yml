@@ -21,3 +21,6 @@ jobs:
       - name: Windows PowerShell contract tests
         shell: powershell
         run: .\tests\codex-run-tests.ps1
+      - name: Windows PowerShell agy-run contract tests
+        shell: powershell
+        run: .\tests\agy-run-tests.ps1

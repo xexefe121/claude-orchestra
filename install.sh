@@ -29,7 +29,7 @@ if [ -z "$source_root" ] || [ ! -f "$source_root/skills/orchestra/scripts/codex-
     tar -xzf "$download_root/main.tar.gz" -C "$download_root"
     source_root="$download_root/claude-orchestra-main"
 fi
-for required in skills/orchestra/scripts/codex-run.py docs/AGENTS-snippet.md; do
+for required in skills/orchestra/scripts/codex-run.py skills/orchestra/scripts/agy-run.py docs/AGENTS-snippet.md; do
     if [ ! -f "$source_root/$required" ]; then
         printf 'Package file missing: %s\n' "$required" >&2
         exit 1
@@ -53,7 +53,7 @@ backup() {
 }
 if [ -e "$destination" ] || [ -L "$destination" ]; then backup "$destination"; fi
 cp -R -- "$source_root/skills/orchestra" "$destination"
-chmod +x "$destination/scripts/codex-run.py"
+chmod +x "$destination/scripts/codex-run.py" "$destination/scripts/agy-run.py"
 printf 'Installed: %s\n' "$destination"
 if "$add_rule"; then
     rule_path="$claude_root/AGENTS.md"
@@ -83,4 +83,10 @@ for name in codex claude; do
         printf '[MISSING] claude. Fix: curl -fsSL https://claude.ai/install.sh | bash\n'
     fi
 done
+# The Antigravity CLI is optional; only the Gemini 4 Neon worker (agy-run.py) needs it.
+if command -v agy >/dev/null 2>&1; then
+    printf '[OK] agy (optional, for the Gemini 4 Neon worker)\n'
+else
+    printf "[MISSING] agy (optional, for the Gemini 4 Neon worker). Fix: install Google's Antigravity CLI per its official install instructions, then run agy once and sign in\n"
+fi
 printf 'Usage: /orchestra <project> <goal>\n'

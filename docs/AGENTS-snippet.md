@@ -11,6 +11,8 @@ An existing `.orchestra/` folder, old project state, a memory note, or a plain
 
 Opus decides, writes prompts, reviews, and does small work inline.
 `gpt-6.1-sol` does large bounded work and all computer use through codex-run.
+Gemini 4 Neon via Antigravity (agy-run, neon models only) is a second worker
+for large bounded work; never computer use, frontend, or review.
 Sonnet does frontend, visual polish, UI copy, and location searches as a native
 background subagent. Opus is the only routine reviewer.
 Use `gpt-6-astra` or Fable only after Opus names a concrete blocker it cannot

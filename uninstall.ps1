@@ -3,7 +3,9 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $claudeRoot = Join-Path $env:USERPROFILE '.claude'
 $skillsRoot = Join-Path $claudeRoot 'skills'
 # Remove the current skill and any installed copy of the retired second skill.
-# Moving each folder preserves a backup for recovery.
+# Moving each folder preserves a backup for recovery. The orchestra folder holds
+# SKILL.md, computer-use.md, and both runners (scripts/codex-run.ps1 and
+# scripts/agy-run.ps1), so they are backed up and removed together.
 foreach ($name in @('orchestra', 'orchestra-claude')) {
     $path = Join-Path $skillsRoot $name
     if (Test-Path -LiteralPath $path) {

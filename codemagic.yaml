@@ -22,6 +22,7 @@ workflows:
           export HOME="$(mktemp -d)"
           bash ./install.sh --add-agents-rule
           test -x "$HOME/.claude/skills/orchestra/scripts/codex-run.py"
+          test -x "$HOME/.claude/skills/orchestra/scripts/agy-run.py"
           bash ./install.sh --add-agents-rule
           test "$(grep -c '^<!-- orchestra:start -->' "$HOME/.claude/AGENTS.md")" = 1
           bash ./uninstall.sh

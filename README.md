@@ -1,14 +1,15 @@
 # Claude orchestra
 
 One Claude Code skill for explicit orchestration.
-Opus decides and reviews; Codex handles large bounded tasks; Sonnet handles frontend.
-One small runner starts workers; no workflow files are needed.
+Opus decides and reviews; Codex handles large bounded tasks, with Gemini 4 Neon
+through the Antigravity CLI as an optional second worker; Sonnet handles frontend.
+One small runner per worker type starts workers; no workflow files are needed.
 
 [![Tests](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml/badge.svg)](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml)
 
 ## Safety
 
-**The worker runs with full disk access and no approval prompts. Computer-use runs control the real desktop. Prompt rules are not isolation. Use a separate account or VM for stronger limits.**
+**Workers run with full disk access and no approval prompts. Computer-use runs control the real desktop. Prompt rules are not isolation. Use a separate account or VM for stronger limits.**
 
 Only approve desktop actions you intend. Credentials, purchases, sending messages,
 and destructive actions require specific approval in chat. Keep GUI work off a
@@ -21,17 +22,19 @@ The first version had brief files, report files, a task board, review chains and
 ## How a task flows
 
 1. **Inline or delegate.** Opus does small work inline, roughly 10 tool calls,
-   3 files, or 100 changed lines. Large bounded work goes to sol; frontend goes
-   to Sonnet. Each delegation needs an acceptance command or visual evidence.
+   3 files, or 100 changed lines. Large bounded work goes to sol or neon
+   (Gemini 4 Neon); computer use stays with sol and frontend goes to Sonnet.
+   Each delegation needs an acceptance command or visual evidence.
 2. **Dispatch.** Write a scratch prompt with Outcome, Where, Constraints,
-   Acceptance. Start codex-run with `run_in_background: true`. Keep working in
-   disjoint files; at most two writers. Completion notification is the signal.
+   Acceptance. Start codex-run (sol) or agy-run (neon) with
+   `run_in_background: true`. Keep working in disjoint files; at most two
+   writers, sol and neon counted together. Completion notification is the signal.
 3. **Review.** Opus checks the command result and relevant diff hunks. UI needs
    a screenshot. No routine model reviewers or review chains.
 4. **When the result is wrong.** Opus fixes a known small defect inline. Resume
    once for a large fix. A second failure returns to Opus to rescope or escalate.
 5. **Handoff.** Near 200k chat context, write `.orchestra/handoff.md` in at most
-   40 lines: goal/readiness, done/running work, run/thread IDs, decisions,
+   40 lines: goal/readiness, done/running work, run/thread/conversation IDs, decisions,
    next action, backlog. Continue in a new chat with "takeover".
 
 ## Requirements
@@ -43,6 +46,11 @@ The first version had brief files, report files, a task board, review chains and
 - macOS/Linux: Bash and Python 3.9 or newer (`python3`).
 - Computer use: Codex desktop app running and native `node_repl`/Sky service
   configured. See [computer-use.md](skills/orchestra/computer-use.md).
+- Optional, for the Gemini 4 Neon worker: Google's Antigravity CLI (`agy`),
+  signed in once by running `agy` and completing its sign-in. Windows:
+  `winget install Google.AntigravityCLI`. macOS/Linux: install it by following
+  Google's official Antigravity CLI installation instructions. Developed
+  against `agy` 1.5.18 on Windows.
 
 macOS is verified by the mock test suite on a Mac mini M2 (Codemagic, `codemagic.yaml`) and Linux by the same suite under WSL. Live model runs and computer use on macOS are not yet verified by the author.
 
@@ -61,10 +69,11 @@ Windows:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -AddAgentsRule
 ```
 
-Windows installs exactly `SKILL.md`, `computer-use.md`, and
-`scripts/codex-run.ps1` into `$env:USERPROFILE\.claude\skills\orchestra`.
+Windows installs exactly `SKILL.md`, `computer-use.md`, `scripts/codex-run.ps1`,
+and `scripts/agy-run.ps1` into `$env:USERPROFILE\.claude\skills\orchestra`.
 Existing copies move to timestamped backups. The installer prints a prerequisite
-checklist; it installs no prerequisites and does not sign you in.
+checklist, including the optional Antigravity CLI; it installs no prerequisites
+and does not sign you in.
 `-AddAgentsRule` adds the marked opt-in block once to `~/.claude/AGENTS.md`, or
 `CLAUDE.md` when only that file exists. Omit the switch to add it manually.
 The optional git attribution block in [AGENTS-snippet.md](docs/AGENTS-snippet.md)
@@ -76,7 +85,8 @@ macOS/Linux:
 bash ./install.sh --add-agents-rule
 ```
 
-The shell installer uses `~/.claude/skills/orchestra` and the Python runner.
+The shell installer uses `~/.claude/skills/orchestra` and the Python runners
+(`codex-run.py`, `agy-run.py`).
 Omit `--add-agents-rule` to add the activation block manually instead.
 Restart Claude Code after installing if its skill list is already loaded.
 
@@ -112,8 +122,8 @@ use orchestra or GPT/Codex workers or dispatch work also activate it. Activation
 lasts for the chat until stopped. A folder, memory note, or plain "go ahead"
 does not activate it.
 
-Say "takeover" to read `.orchestra/handoff.md` and newest run metadata and
-continue. For older state, read `.orchestra/progress.md` once. Say "handover"
+Say "takeover" to read `.orchestra/handoff.md` and the newest run metadata
+(by modification time, not file name) and continue. For older state, read `.orchestra/progress.md` once. Say "handover"
 to write the short handoff note, save durable preferences, and get the line
 for the next chat.
 
@@ -152,7 +162,49 @@ status line reports run/thread IDs, elapsed time, and token counts, followed by
 a bounded final message. Full diagnostics live in `.orchestra/runs/`; these are
 run artifacts, not a task workflow. The skill writes only the handoff note.
 
-Prompt template, normally 200 to 400 words:
+### Gemini 4 Neon worker (agy-run)
+
+`agy-run` runs one task on Gemini 4 Neon through the official Antigravity CLI.
+It is neon only: there is no model option, the model is always
+`gemini-4-neon-<effort>`, and the runner refuses to start anything else.
+No environment variable changes the model. It has no computer use.
+
+Windows runner with every option (replace sample paths and conversation ID):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\skills\orchestra\scripts\agy-run.ps1" -Project . -PromptFile "$env:TEMP\task.txt" -Effort high -TimeoutMin 20 -Resume "conversation-id"
+```
+
+On macOS/Linux:
+
+```sh
+python3 "$HOME/.claude/skills/orchestra/scripts/agy-run.py" --project . --prompt-file /tmp/task.txt --effort medium --timeout-min 20
+```
+
+| Option (PowerShell / Python) | Meaning |
+|---|---|
+| `-Project` / `--project` | Existing project directory; default current directory. |
+| `-PromptFile` / `--prompt-file` | UTF-8 scratch prompt file, outside the project. |
+| `-Prompt` / `--prompt` | Inline prompt; mutually exclusive with `-PromptFile`. Omit both to read stdin. |
+| `-Effort` / `--effort` | `low`, `medium` (default), `high`, or `xhigh`; selects `gemini-4-neon-<effort>`. |
+| `-TimeoutMin` / `--timeout-min` | Optional deadline in minutes. Default 0 means no timeout; there is no upper cap. When set, `agy` gets `--print-timeout` and the runner kills the process tree 60 seconds later as a backstop. |
+| `-Resume` / `--resume` | Conversation ID from an earlier run (`conv=` in its status line); omit for a new task. Resume at most once for a large fix. |
+
+The status line is `[agy-run] <id> <done|failed|timeout> conv=<conversation id> <s>s in=<k>k cached=<pct>% out=<k>k`,
+followed by a bounded final message. Run files go to `.orchestra/runs/` with
+an `agy-` id prefix. The runner looks for `agy` on `PATH` and, on Windows, at
+`%LOCALAPPDATA%\Microsoft\WinGet\Links\agy.exe`.
+
+A note on accounts: agy-run drives the official Antigravity CLI with your own
+Google account and spends your Antigravity quota. Google's consumer FAQ says
+wrapping `agy` in third-party coding agents is not supported on consumer plans.
+Google staff said in November 2026 that using Antigravity through T3 Code, which
+runs the same official binary, will not get accounts banned
+([report](https://aicoder.com/news/news-20261121-google-deepmind-patrick-toulme-no-ban-antigravity-in-t3-code-official-acp-agent-varun-mohan-misinformation)).
+There is no formal
+statement about scripts like this one, so use it at your own risk.
+
+Prompt template for either runner, normally 200 to 400 words:
 
 ```text
 Outcome: <what must be true when done>
@@ -167,6 +219,7 @@ Acceptance: <the command that must pass, or the screenshot to produce>
 |---|---|
 | Opus | Decides, prompts, reviews, commits, and does small work inline. |
 | `gpt-6.1-sol` | Large bounded work and all computer use; worker only. |
+| Gemini 4 Neon (`gemini-4-neon-<effort>`) | Optional second worker for large bounded work, through agy-run. Used when sol already holds a writer slot, the ChatGPT budget is low, or sol failed twice on a task. Spends Google Antigravity quota. Worker only; never review, computer use, or frontend. Neon models only. |
 | Sonnet 5.5 | Frontend, visual polish, UI copy, and location searches; native background subagent with model `sonnet`. |
 | `gpt-6-astra` / Fable 5.1 | Only for a concrete blocker Opus cannot resolve. Ask astra first; Fable checks astra or follows its failure. |
 
@@ -175,7 +228,8 @@ To change the default, edit `$Model` in
 [codex-run.ps1](skills/orchestra/scripts/codex-run.ps1), the parser default in
 `skills/orchestra/scripts/codex-run.py`, and the roles/dispatch guidance in
 [SKILL.md](skills/orchestra/SKILL.md). Fable uses the native Agent tool, model
-`fable`; it is not a routine reviewer.
+`fable`; it is not a routine reviewer. agy-run has no model override by design;
+only `-Effort` changes which neon model it runs.
 
 ## Limitations and tests
 
@@ -184,6 +238,8 @@ Prompts must bound scope and provide acceptance evidence. The runner does not
 replace review, isolate files, or safely arbitrate two writers on the same files.
 GUI runs share the real mouse and desktop. Native service availability depends
 on the local Codex setup; a successful mock test does not prove live access.
+The agy-run tests use a fake `agy` and likewise do not prove Antigravity
+sign-in or quota; macOS/Linux live agy-run use is not yet verified.
 
 Windows acceptance suite:
 

@@ -8,6 +8,8 @@ backup_path() {
     while [ -e "$candidate" ] || [ -L "$candidate" ]; do candidate="$candidate-1"; done
     printf '%s' "$candidate"
 }
+# Moving the whole skill folder backs up and removes SKILL.md, computer-use.md,
+# and both runners (scripts/codex-run.py and scripts/agy-run.py) together.
 destination="$claude_root/skills/orchestra"
 if [ -e "$destination" ] || [ -L "$destination" ]; then
     backup=$(backup_path "$destination")
