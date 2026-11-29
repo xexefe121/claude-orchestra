@@ -1,8 +1,9 @@
 # Claude orchestra
 
 One Claude Code skill for explicit orchestration.
-Opus decides and reviews; Codex handles large bounded tasks, with Gemini 4 Neon
-through the Antigravity CLI as an optional second worker; Sonnet handles frontend.
+Opus decides and makes every final review call; Codex handles large bounded tasks,
+with Gemini 4 Neon through the Antigravity CLI as an optional second worker and
+read-only second-opinion reviewer; Sonnet handles frontend.
 One small runner per worker type starts workers; no workflow files are needed.
 
 [![Tests](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml/badge.svg)](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml)
@@ -30,7 +31,9 @@ The first version had brief files, report files, a task board, review chains and
    `run_in_background: true`. Keep working in disjoint files; at most two
    writers, sol and neon counted together. Completion notification is the signal.
 3. **Review.** Opus checks the command result and relevant diff hunks. UI needs
-   a screenshot. No routine model reviewers or review chains.
+   a screenshot. For a large or risky diff, or when you ask, one read-only neon
+   run gives a second opinion; Opus checks each finding and makes the call.
+   Neon also does read-only audits and root-cause investigations. No review chains.
 4. **When the result is wrong.** Opus fixes a known small defect inline. Resume
    once for a large fix. A second failure returns to Opus to rescope or escalate.
 5. **Handoff.** Near 200k chat context, write `.orchestra/handoff.md` in at most
@@ -219,7 +222,7 @@ Acceptance: <the command that must pass, or the screenshot to produce>
 |---|---|
 | Opus | Decides, prompts, reviews, commits, and does small work inline. |
 | `gpt-6.1-sol` | Large bounded work and all computer use; worker only. |
-| Gemini 4 Neon (`gemini-4-neon-<effort>`) | Optional second worker for large bounded work, through agy-run. Used when sol already holds a writer slot, the ChatGPT budget is low, or sol failed twice on a task. Spends Google Antigravity quota. Worker only; never review, computer use, or frontend. Neon models only. |
+| Gemini 4 Neon (`gemini-4-neon-<effort>`) | Optional second worker for large bounded work, through agy-run. Used when sol already holds a writer slot, the ChatGPT budget is low, or sol failed twice on a task. Also the read-only reviewer: second-opinion diff reviews (large or risky diffs, or on request), module audits, and root-cause investigations that end in a report, never edits. Opus verifies each finding. Spends Google Antigravity quota. Never computer use or frontend. Neon models only. |
 | Sonnet 5.5 | Frontend, visual polish, UI copy, and location searches; native background subagent with model `sonnet`. |
 | `gpt-6-astra` / Fable 5.1 | Only for a concrete blocker Opus cannot resolve. Ask astra first; Fable checks astra or follows its failure. |
 
