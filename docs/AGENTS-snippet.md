@@ -3,7 +3,8 @@
 
 Load the one skill, `/orchestra` (`~/.claude/skills/orchestra`), only when
 the user explicitly activates it in the current chat: `/orchestra`, a request
-to use orchestra or GPT/Codex workers or dispatch work, "takeover", or "handover".
+to use orchestra, GPT/Codex/neon workers, or a neon review, a request to
+dispatch work, "takeover", or "handover".
 It stays active for that chat until the user says to stop.
 
 An existing `.orchestra/` folder, old project state, a memory note, or a plain
@@ -12,9 +13,10 @@ An existing `.orchestra/` folder, old project state, a memory note, or a plain
 Opus decides, writes prompts, reviews, and does small work inline.
 `gpt-6.1-sol` does large bounded work and all computer use through codex-run.
 Gemini 4 Neon via Antigravity (agy-run, neon models only) is a second worker
-for large bounded work; never computer use, frontend, or review.
+for large bounded work and the read-only reviewer for second-opinion reviews,
+audits, and investigations; never computer use or frontend.
 Sonnet does frontend, visual polish, UI copy, and location searches as a native
-background subagent. Opus is the only routine reviewer.
+background subagent. Opus makes every final review call.
 Use `gpt-6-astra` or Fable only after Opus names a concrete blocker it cannot
 resolve. Ask astra first; use Fable to check astra or when astra fails.
 <!-- orchestra:end -->

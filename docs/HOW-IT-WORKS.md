@@ -20,7 +20,9 @@ The skill and runner are the source of truth.
    `gpt-6.1-sol`, agy-run to `gemini-4-neon-medium`; both default to effort
    `medium` and no timeout unless `-TimeoutMin` is given.
 3. **Review:** Opus checks acceptance results and relevant diff hunks.
-   UI work needs a screenshot. No routine model reviewers.
+   UI work needs a screenshot. A large or risky diff, or a user request, gets
+   one read-only neon review through agy-run; Opus verifies each finding and
+   makes the call. Neon never reviews its own work. No review chains.
 4. **When the result is wrong:** Opus fixes clear defects inline. Resume once
    only for a large fix. A second failure returns to Opus to rescope or escalate.
 5. **Handoff:** near 200k chat context, write `.orchestra/handoff.md`, at most
@@ -85,7 +87,10 @@ output. The runner exits 0 for `done` and 1 otherwise, like codex-run.
 
 `/orchestra`, explicit dispatch requests, "takeover", or "handover" activate
 the skill in the current chat. Old folders and memory notes do not activate it.
-Opus is the only reviewer. Astra then Fable are for named blockers only.
+Opus makes every final review call. Neon runs read-only reviews, audits, and
+investigations that end in a findings report; the runner does not enforce
+read-only, so Opus compares `git status --porcelain` before and after.
+Astra then Fable are for named blockers only.
 
 ## Computer use and limits
 

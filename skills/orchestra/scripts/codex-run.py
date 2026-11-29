@@ -102,7 +102,9 @@ class Worker:
             for sig in (signal.SIGTERM, signal.SIGKILL):
                 try:
                     os.killpg(self.process.pid, sig)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
+                    # Nothing left alive: Linux reports ESRCH, while macOS reports EPERM
+                    # when the group holds only unreaped zombies.
                     pass
                 if sig == signal.SIGTERM:
                     time.sleep(0.2)
