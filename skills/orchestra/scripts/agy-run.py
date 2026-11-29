@@ -82,8 +82,10 @@ def find_agy():
             links = Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet" / "Links" / "agy.exe"
             found = str(links) if links.is_file() else None
     if not found:
-        where = f" (ORCHESTRA_AGY={override})" if override else ""
-        raise RuntimeError(f"Antigravity CLI 'agy' not found{where}; install it with: winget install Google.AntigravityCLI, or set ORCHESTRA_AGY to its full path.")
+        # The hint goes before the path: output lines are cut at 200 characters, and a long path would hide it.
+        where = f" Current ORCHESTRA_AGY: {override}" if override else ""
+        hint = "winget install Google.AntigravityCLI" if WINDOWS else "winget install Google.AntigravityCLI on Windows, Google's official installer on macOS/Linux"
+        raise RuntimeError(f"Antigravity CLI 'agy' not found; install it with: {hint}, or set ORCHESTRA_AGY to its full path.{where}")
     exe = str(Path(found).resolve())
     if WINDOWS and Path(exe).suffix.lower() != ".exe":
         # cmd.exe would re-parse a batch shim's arguments, so the prompt could run as shell commands.
