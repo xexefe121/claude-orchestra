@@ -90,6 +90,8 @@ class Worker:
             raise
 
     def kill(self):
+        if getattr(self, "_killed", False):
+            return
         if WINDOWS:
             try:
                 subprocess.run(["taskkill", "/PID", str(self.process.pid), "/T", "/F"],
@@ -106,6 +108,7 @@ class Worker:
                     pass
                 if sig == signal.SIGTERM:
                     time.sleep(0.2)
+        self._killed = True
 
     def close(self):
         if self.job:

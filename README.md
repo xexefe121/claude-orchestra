@@ -1,15 +1,56 @@
-# Claude orchestra
+# Orchestra for Claude and Codex
 
-One Claude Code skill for explicit orchestration.
-Opus decides and reviews; Codex handles large bounded tasks, with Gemini 4 Neon
-through the Antigravity CLI as an optional second worker; Sonnet handles frontend.
-One small runner per worker type starts workers; no workflow files are needed.
+Choose which app leads. Both skills can coexist. Use one lead per task.
+
+| Lead | Workers | Install |
+|---|---|---|
+| [Codex on macOS](codex/skills/orchestra/SKILL.md) | Claude Desktop Opus for implementation, Sonnet for UI, optional Antigravity Neon for optimization | `bash install-codex.sh` |
+| [Claude Code](skills/orchestra/SKILL.md) | Codex for implementation and computer use, Sonnet for UI, optional Antigravity Neon for optimization | [Claude installers](#install-update-uninstall) |
+
+**Neon specializes in optimization.** Give it a representative workload and a metric
+such as runtime, peak memory, throughput or GPU utilization. Profile the bottleneck,
+compare repeated runs under matching conditions and rerun correctness checks.
+Keep feature work with the implementation worker even when it is busy or low on quota.
+
+## Codex leads Claude Desktop
+
+On macOS, use Codex with native computer use, a signed-in Claude Desktop
+with the Code tab, and Python 3.9 or newer. From a clone of this repository run
+
+```sh
+bash install-codex.sh
+```
+
+In a fresh Desktop chat, type `/` and search for **Orchestra** or type
+`@orchestra`. In Codex CLI, use `$orchestra`. If the list seems stale,
+restart the app. See the [skill guide](https://developers.openai.com/codex/skills/)
+and [Desktop commands](https://developers.openai.com/codex/app/slash-commands/).
+
+Example requests
+
+- `/orchestra Have Claude Desktop implement CSV import and verify the parser tests.`
+- `/orchestra Use Neon to profile import time on the large fixture, reduce peak memory and verify identical rows.`
+
+Codex sends a tagged task in Claude Desktop, checks the session ID and reviews
+the changes. Keep Desktop available for follow-ups and permission prompts.
+The optional [Neon app runner](codex/skills/orchestra/scripts/neon-run.py)
+uses the local Antigravity app and its current permissions. It may launch
+the app and consumes Google quota. Its local interface can change across
+versions. The Claude-led mode below uses the separate `agy` CLI runner.
+Keep private run logs out of version control.
+
+The Codex installer uses `$CODEX_HOME/skills/orchestra` (default
+`~/.codex/skills/orchestra`) and links it under `~/.agents/skills` for
+discovery. Rerun to update or use `bash install-codex.sh --uninstall`.
+Existing versions move to `$CODEX_HOME/backups`. Claude's files stay untouched.
+
+## Claude leads Codex
 
 [![Tests](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml/badge.svg)](https://github.com/xexefe121/claude-orchestra/actions/workflows/test.yml)
 
 ## Safety
 
-**Workers run with full disk access and no approval prompts. Computer-use runs control the real desktop. Prompt rules are not isolation. Use a separate account or VM for stronger limits.**
+**The Claude-led CLI runners use full disk access and no approval prompts. Computer-use runs control the real desktop. Prompt rules are not isolation. Use a separate account or VM for stronger limits.**
 
 Only approve desktop actions you intend. Credentials, purchases, sending messages,
 and destructive actions require specific approval in chat. Keep GUI work off a
@@ -22,8 +63,8 @@ The first version had brief files, report files, a task board, review chains and
 ## How a task flows
 
 1. **Inline or delegate.** Opus does small work inline, roughly 10 tool calls,
-   3 files, or 100 changed lines. Large bounded work goes to sol or neon
-   (Gemini 4 Neon); computer use stays with sol and frontend goes to Sonnet.
+   3 files, or 100 changed lines. General implementation and computer use go to sol.
+   Sonnet handles frontend. Neon handles profiling and optimization.
    Each delegation needs an acceptance command or visual evidence.
 2. **Dispatch.** Write a scratch prompt with Outcome, Where, Constraints,
    Acceptance. Start codex-run (sol) or agy-run (neon) with
@@ -118,7 +159,7 @@ legacy additions manually if present. Backups and project `.orchestra/` state re
 ## Usage
 
 In Claude Code, use `/orchestra <project folder> <goal>`. Explicit requests to
-use orchestra or GPT/Codex workers or dispatch work also activate it. Activation
+use orchestra or GPT/Codex/Neon/Antigravity workers or dispatch work also activate it. Activation
 lasts for the chat until stopped. A folder, memory note, or plain "go ahead"
 does not activate it.
 

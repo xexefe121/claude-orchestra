@@ -1,6 +1,17 @@
 # How it works
 
-One skill tells Opus when to work inline and when to delegate.
+## Codex leads on macOS
+
+The [Codex skill](../codex/skills/orchestra/SKILL.md) uses the Code tab in
+Claude Desktop. Codex checks the project, submits a tagged task, revisits
+the session by ID and verifies the result. The local desktop-state helper
+records observed status. It cannot send tasks or watch the UI by itself.
+The optional Neon runner in this skill uses the signed-in Antigravity
+desktop app for optimization. Its conversation IDs stay with that runner.
+
+## Claude leads
+
+The Claude skill tells Opus when to work inline and when to delegate.
 One small runner starts each large bounded worker task: codex-run for sol,
 agy-run for Gemini 4 Neon through the Antigravity CLI. No workflow files,
 task board, brief/report templates, or review chains are required.
@@ -9,9 +20,9 @@ The skill and runner are the source of truth.
 ## Five steps
 
 1. **Inline or delegate:** Opus handles small work and defects it can locate.
-   sol handles large bounded work and computer use; neon (Gemini 4 Neon) takes
-   the same kind of work except computer use when sol is busy, the ChatGPT
-   budget is low, or sol failed twice. Sonnet handles frontend as a native
+   sol handles large bounded work and computer use. Gemini 4 Neon profiles
+   bottlenecks and optimizes measured performance. Compare the same workload
+   before and after and check for regressions. Sonnet handles frontend as a native
    background subagent. Every delegation needs acceptance evidence.
 2. **Dispatch:** write a 200 to 400 word scratch prompt: Outcome, Where,
    Constraints, Acceptance. Pass it to codex-run or agy-run in the background.

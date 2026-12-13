@@ -1,6 +1,6 @@
 ---
 name: orchestra
-description: Orchestrator mode. Claude (Opus) decides, reviews, and does small work itself; gpt-6.1-sol does large bounded work and computer use in background Codex runs; Sonnet does frontend. Use ONLY when the user, in the current chat, types /orchestra, asks in words for orchestra / GPT or Codex workers / dispatching, or says "takeover" or "handover". Never load it on your own: an existing .orchestra/ folder, a memory note, or a plain "go ahead" is not a trigger.
+description: Orchestrator mode. Claude (Opus) decides, reviews, and does small work itself; gpt-6.1-sol does large bounded work and computer use in background Codex runs; Sonnet does frontend. Antigravity Neon handles profiling and optimization. Use ONLY when the user, in the current chat, types /orchestra, asks in words for orchestra / GPT, Codex, Neon or Antigravity workers / dispatching, or says "takeover" or "handover". Never load it on your own. An existing .orchestra/ folder, a memory note, or a plain "go ahead" is not a trigger.
 ---
 
 # Orchestra (slim)
@@ -15,18 +15,26 @@ Run this skill only when the user asked for it in this chat. A `.orchestra/` fol
 |---|---|
 | Opus (this chat) | Decides, writes prompts, reviews, commits, and does small work inline. |
 | `gpt-6.1-sol` (Codex run) | Large, bounded, specifiable work with a checkable result. All computer use. Worker only, never a reviewer. |
-| Gemini 4 Neon (Antigravity, `agy-run`) | Second worker of sol's class. Use when sol holds a writer slot, the ChatGPT budget is low, or sol failed twice. Worker only: no review, computer use, or frontend. Neon only: always `gemini-4-neon-<effort>`, never another model. |
+| Gemini 4 Neon (Antigravity, `agy-run`) | Profiling, benchmarking and optimization of runtime, memory, CPU/GPU use, I/O, build time and resource cost. Worker only: no review, computer use, or frontend. Neon only: always `gemini-4-neon-<effort>`, never another model. |
 | Sonnet 5.5 (native subagent: Agent tool, model `sonnet`, background) | Frontend, visual polish, UI copy, and "find where X is" searches. Returns a short summary. |
 | `gpt-6-astra`, Fable 5.1 | Only when Opus names a concrete blocker it cannot resolve. Never daily work, never routine review, never automatic. Astra: a Codex run with `-Model gpt-6-astra -Effort high`. Fable: Agent tool, model `fable`. Ask astra first; use Fable to check astra or when astra fails. |
 
 ## 2. Inline or delegate
 - **Opus does it** when it knows where the change goes and it fits in about 10 tool calls (roughly 3 files or 100 changed lines), when the prompt would be longer than the diff, or when it is a fix for a defect Opus just found.
-- **sol** for work that would take Opus more than about 15 tool calls: multi-file features, tests, ports, mechanical refactors, long build and debug loops, bulk processing, anything on the desktop. **neon** likewise, except the desktop.
+- **sol** for work that would take Opus more than about 15 tool calls: multi-file features, tests, ports, mechanical refactors, long build and debug loops, bulk processing, anything on the desktop.
+- **Neon** for a measurable performance goal when Antigravity is authorized. Profile first if the bottleneck is unknown. Include a representative workload, metric, baseline command and correctness checks. For mixed requests, get the feature working before tuning it. Keep general work with sol regardless of availability, quota or prior failures.
 - **Sonnet** for anything the user will look at.
 - Never delegate work that has no acceptance command and no visual evidence to check.
 - A delegation costs at least 3 Opus calls, a full Codex run, and 8 to 11 minutes. Small jobs are faster and cheaper inline.
 
 ## 3. Dispatch
+On macOS and Linux use Python 3.9+ with the corresponding scripts and lowercase flags. For example
+
+```sh
+python3 "$HOME/.claude/skills/orchestra/scripts/codex-run.py" --project "<dir>" --prompt-file "<file>" --effort medium
+python3 "$HOME/.claude/skills/orchestra/scripts/agy-run.py" --project "<dir>" --prompt-file "<file>" --effort medium
+```
+
 Runners (Windows PowerShell 5.1): `~/.claude/skills/orchestra/scripts/codex-run.ps1` for sol, `agy-run.ps1` beside it for neon.
 
 ```
@@ -53,6 +61,7 @@ Point at exact files. Workers that must explore read whole files, and file reads
 ## 4. Review (Opus only, no model reviewers)
 - Mechanical change: `git diff --stat` plus the exit code of the acceptance command.
 - Logic or safety: read only the relevant hunks (`git diff -U3 -- <paths>`) and targeted ranges of new files; re-run the acceptance command with tail-limited output.
+- Optimization: repeat the same workload before and after on comparable hardware and settings. Check units, variability, resource trade-offs and correctness. Report missing or inconclusive evidence without claiming a gain.
 - UI: look at one downscaled screenshot next to the reference before showing the user. Text claims do not count.
 - Never read whole files or run logs unless the run failed.
 - Not every task needs review beyond the acceptance command.
@@ -60,7 +69,7 @@ Point at exact files. Workers that must explore read whole files, and file reads
 ## 5. When the result is wrong
 - If Opus can point at the defect, Opus fixes it inline (1 to 3 calls). Do not send a fix round for that.
 - Resume the run (`-Resume <thread id>` for sol, `-Resume <conversation id>` for neon) only when the fix is itself a big job, and at most once.
-- A second failed attempt comes back to Opus: rescope it, do it, give neon one try (section 1), or escalate per section 1.
+- A second failed attempt comes back to Opus: rescope it, do it, or escalate per section 1.
 - Findings beyond the acceptance criteria go to a backlog line in the handoff note, not another round.
 
 ## 6. Computer use

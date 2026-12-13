@@ -83,6 +83,8 @@ def find_agy():
             found = str(links) if links.is_file() else None
     if not found:
         where = f" (ORCHESTRA_AGY={override})" if override else ""
+        if len(where) > 80:  # Leave room for the install hint in the bounded error line.
+            where = " (check ORCHESTRA_AGY)"
         raise RuntimeError(f"Antigravity CLI 'agy' not found{where}; install it with: winget install Google.AntigravityCLI, or set ORCHESTRA_AGY to its full path.")
     exe = str(Path(found).resolve())
     if WINDOWS and Path(exe).suffix.lower() != ".exe":

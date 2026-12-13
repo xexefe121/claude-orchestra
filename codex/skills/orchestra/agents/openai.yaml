@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orchestra"
+  short_description: "Direct Claude Desktop workers and verify their work"
+  default_prompt: "Use $orchestra to delegate this task to Claude Desktop and verify the result in Codex."
